@@ -1,0 +1,32 @@
+//
+// Copyright (C) 2020-2026 The Android Open Source Project
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "android.hardware.power-service.sprd-libperfmgr",
+    relative_install_path: "hw",
+    init_rc: ["aidl/android.hardware.power-service.sprd-libperfmgr.rc"],
+    vintf_fragments: ["aidl/android.hardware.power-service.sprd-libperfmgr.xml"],
+    vendor: true,
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    shared_libs: [
+        "android.hardware.power-ndk_platform",
+        "libbase",
+        "libcutils",
+        "liblog",
+        "libutils",
+        "libbinder_ndk",
+        "libperfmgr",
+    ],
+    srcs: [
+        "aidl/service.cpp",
+        "aidl/Power.cpp",
+        "disp-power/InteractionHandler.cpp",
+    ],
+}
