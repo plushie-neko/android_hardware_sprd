@@ -15,9 +15,6 @@ cc_library_shared {
     header_libs: [
         "libhardware_headers",
     ],
-    shared_libs: [
-        "liblog",
-    ],
     srcs: [
         "memtrack_sprd.c",
     ],

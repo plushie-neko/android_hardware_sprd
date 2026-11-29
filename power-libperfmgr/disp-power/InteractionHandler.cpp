@@ -20,6 +20,7 @@
 #include <utils/Log.h>
 #include <utils/Trace.h>
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 
@@ -141,15 +142,9 @@ void InteractionHandler::Acquire(int32_t duration) {
         return;
     }
 
-    int32_t inputDuration = duration + 400;
-    int32_t finalDuration;
-    if (inputDuration > mMaxDurationMs) {
-        finalDuration = mMaxDurationMs;
-    } else if (inputDuration > mMinDurationMs) {
-        finalDuration = inputDuration;
-    } else {
-        finalDuration = mMinDurationMs;
-    }
+    int64_t inputDuration = static_cast<int64_t>(duration) + 400;
+    int32_t finalDuration = static_cast<int32_t>(
+            std::clamp<int64_t>(inputDuration, mMinDurationMs, mMaxDurationMs));
 
     struct timespec cur_timespec;
     clock_gettime(CLOCK_MONOTONIC, &cur_timespec);
@@ -212,7 +207,7 @@ void InteractionHandler::WaitForIdle(int32_t wait_ms, int32_t timeout_ms) {
     pfd[0].revents = 0;
 
     if (mIdleFd < 0) {
-        ret = poll(pfd, 1, timeout_ms);
+        ret = TEMP_FAILURE_RETRY(poll(pfd, 1, timeout_ms));
         if (ret < 0) {
             ALOGE("%s: error in timer poll (%d)", __func__, errno);
         } else if (ret == 0) {

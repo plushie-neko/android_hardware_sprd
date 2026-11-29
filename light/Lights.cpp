@@ -8,6 +8,7 @@
 
 #define LOG_TAG "Lights"
 
+#include <algorithm>
 #include <android-base/logging.h>
 #include "Utils.h"
 
@@ -34,6 +35,12 @@ Lights::Lights() {
 }
 
 ndk::ScopedAStatus Lights::setLightState(int32_t id, const HwLightState& state) {
+    const bool supported = std::any_of(mLights.begin(), mLights.end(),
+                                       [id](const HwLight& light) { return light.id == id; });
+    if (!supported) {
+        return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+    }
+
     rgb color(state.color);
     LightType type = static_cast<LightType>(id);
     switch (type) {

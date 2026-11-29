@@ -18,7 +18,6 @@
 #include <unistd.h>
 
 #include <algorithm>
-#include <cmath>
 #include <string>
 
 namespace aidl {
@@ -175,8 +174,10 @@ bool Vibrator::startEffectLocked(int32_t timeoutMs, uint16_t magnitude) {
     struct ff_effect effect = {};
     effect.type = FF_RUMBLE;
     effect.id = -1;
+    // sc27xx-vibra.c reads u.rumble.weak_magnitude; populate both fields for
+    // broad FF_RUMBLE driver compatibility.
     effect.u.rumble.strong_magnitude = magnitude;
-    effect.u.rumble.weak_magnitude = 0;
+    effect.u.rumble.weak_magnitude = magnitude;
     effect.replay.length = static_cast<uint16_t>(clampedMs);
     effect.replay.delay = 0;
 
@@ -253,8 +254,7 @@ void Vibrator::callbackLoop() {
 }
 
 ndk::ScopedAStatus Vibrator::getCapabilities(int32_t* _aidl_return) {
-    *_aidl_return = IVibrator::CAP_ON_CALLBACK | IVibrator::CAP_PERFORM_CALLBACK |
-                    IVibrator::CAP_AMPLITUDE_CONTROL;
+    *_aidl_return = IVibrator::CAP_ON_CALLBACK | IVibrator::CAP_PERFORM_CALLBACK;
     return ndk::ScopedAStatus::ok();
 }
 
@@ -276,15 +276,12 @@ ndk::ScopedAStatus Vibrator::on(int32_t timeoutMs,
         return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
     }
 
+    bool started = false;
     {
         std::lock_guard<std::mutex> lock(mMutex);
-        const uint16_t magnitude = static_cast<uint16_t>(std::lround(mAmplitude * 0xFFFF));
-        if (!startEffectLocked(timeoutMs, magnitude)) {
-            return ndk::ScopedAStatus::fromServiceSpecificError(EIO);
-        }
-
+        started = startEffectLocked(timeoutMs, 0xFFFF);
         mGeneration++;
-        if (callback != nullptr) {
+        if (started && callback != nullptr) {
             mHasPending = true;
             mPendingCallback = callback;
             mDeadline = std::chrono::steady_clock::now() +
@@ -295,6 +292,10 @@ ndk::ScopedAStatus Vibrator::on(int32_t timeoutMs,
         }
     }
     mCond.notify_one();
+
+    if (!started) {
+        return ndk::ScopedAStatus::fromServiceSpecificError(EIO);
+    }
     return ndk::ScopedAStatus::ok();
 }
 
@@ -307,14 +308,12 @@ ndk::ScopedAStatus Vibrator::perform(Effect effect, EffectStrength strength,
         return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
     }
 
+    bool started = false;
     {
         std::lock_guard<std::mutex> lock(mMutex);
-        if (!startEffectLocked(durationMs, magnitude)) {
-            return ndk::ScopedAStatus::fromServiceSpecificError(EIO);
-        }
-
+        started = startEffectLocked(durationMs, magnitude);
         mGeneration++;
-        if (callback != nullptr) {
+        if (started && callback != nullptr) {
             mHasPending = true;
             mPendingCallback = callback;
             mDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(durationMs);
@@ -324,6 +323,10 @@ ndk::ScopedAStatus Vibrator::perform(Effect effect, EffectStrength strength,
         }
     }
     mCond.notify_one();
+
+    if (!started) {
+        return ndk::ScopedAStatus::fromServiceSpecificError(EIO);
+    }
 
     *_aidl_return = durationMs;
     return ndk::ScopedAStatus::ok();
@@ -341,13 +344,8 @@ ndk::ScopedAStatus Vibrator::getSupportedEffects(std::vector<Effect>* _aidl_retu
     return ndk::ScopedAStatus::ok();
 }
 
-ndk::ScopedAStatus Vibrator::setAmplitude(float amplitude) {
-    if (amplitude <= 0.0f || amplitude > 1.0f || std::isnan(amplitude)) {
-        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
-    }
-    std::lock_guard<std::mutex> lock(mMutex);
-    mAmplitude = amplitude;
-    return ndk::ScopedAStatus::ok();
+ndk::ScopedAStatus Vibrator::setAmplitude(float /*amplitude*/) {
+    return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ndk::ScopedAStatus Vibrator::setExternalControl(bool /*enabled*/) {

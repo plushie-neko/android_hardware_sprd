@@ -59,7 +59,6 @@ class Vibrator : public BnVibrator {
     std::condition_variable mCond;
     int mFd = -1;
     int mEffectId = -1;
-    float mAmplitude = 1.0f;
 
     bool mShutdown = false;
     bool mHasPending = false;

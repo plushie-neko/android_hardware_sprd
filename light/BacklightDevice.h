@@ -28,7 +28,7 @@ class BacklightDevice : public IDumpable {
   private:
     std::string mName;
     std::string mBasePath;
-    uint32_t mMaxBrightness;
+    uint32_t mMaxBrightness = 255;
 };
 
 }  // namespace light

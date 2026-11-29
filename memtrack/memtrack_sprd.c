@@ -18,9 +18,8 @@ static int sprd_memtrack_init(const struct memtrack_module* module) {
 static int sprd_memtrack_get_memory(const struct memtrack_module* module, pid_t pid, int type,
                                     struct memtrack_record* records, size_t* num_records) {
     (void)module;
-    (void)pid;
 
-    if (num_records == NULL) {
+    if (pid < 0 || num_records == NULL) {
         return -EINVAL;
     }
 

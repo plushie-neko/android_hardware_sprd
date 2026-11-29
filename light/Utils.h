@@ -37,7 +37,7 @@ bool readFromFile(const std::string& file, T& content) {
         return false;
     }
     fileStream >> content;
-    return true;
+    return !fileStream.fail();
 }
 
 template <typename T>

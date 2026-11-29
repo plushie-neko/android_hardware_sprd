@@ -171,7 +171,11 @@ ndk::ScopedAStatus Power::setBoost(Boost type, int32_t durationMs) {
             if (mVRModeOn || mSustainedPerfModeOn) {
                 break;
             }
-            mInteractionHandler->Acquire(durationMs);
+            if (durationMs < 0) {
+                mHintManager->EndHint("INTERACTION");
+            } else {
+                mInteractionHandler->Acquire(durationMs);
+            }
             break;
         case Boost::DISPLAY_UPDATE_IMMINENT:
             [[fallthrough]];
