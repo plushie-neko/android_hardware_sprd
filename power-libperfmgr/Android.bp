@@ -16,7 +16,7 @@ cc_binary {
         "-Werror",
     ],
     shared_libs: [
-        "android.hardware.power-ndk_platform",
+        "android.hardware.power-V1-ndk_platform",
         "libbase",
         "libcutils",
         "liblog",
