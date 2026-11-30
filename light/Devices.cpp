@@ -8,6 +8,7 @@
 
 #define LOG_TAG "Devices"
 
+#include <algorithm>
 #include <android-base/logging.h>
 
 namespace aidl {
@@ -72,6 +73,7 @@ static const std::string kRgbLedDevices[][4] = {
 
 static std::vector<RgbLedDevice> getNotificationRgbLedDevices() {
     std::vector<RgbLedDevice> devices;
+#ifndef SPRD_SINGLE_COLOR_LED
     for (const auto& device : kRgbLedDevices) {
         LedDevice red(device[0]);
         LedDevice green(device[1]);
@@ -83,10 +85,17 @@ static std::vector<RgbLedDevice> getNotificationRgbLedDevices() {
             devices.emplace_back(red, green, blue, device[3]);
         }
     }
+#endif
     return devices;
 }
 
-static const std::string kNotificationLedDevices[] = {"left", "white"};
+static const std::string kNotificationLedDevices[] = {
+#ifdef SPRD_SINGLE_COLOR_LED
+        SPRD_SINGLE_COLOR_LED,
+#endif
+        "left",
+        "white",
+};
 
 static std::vector<LedDevice> getNotificationLedDevices() {
     std::vector<LedDevice> devices;
@@ -133,8 +142,9 @@ void Devices::setNotificationColor(rgb color, LightMode mode, uint32_t flashOnMs
     for (auto& device : mNotificationRgbLedDevices) {
         device.setBrightness(color, mode, flashOnMs, flashOffMs);
     }
+    uint8_t monoBrightness = std::max({color.red, color.green, color.blue});
     for (auto& device : mNotificationLedDevices) {
-        device.setBrightness(color.toBrightness(), mode, flashOnMs, flashOffMs);
+        device.setBrightness(monoBrightness, mode, flashOnMs, flashOffMs);
     }
 }
 
@@ -147,6 +157,12 @@ void Devices::dump(int fd) const {
     }
     dprintf(fd, "Notification RGB LED devices:\n");
     for (const auto& d : mNotificationRgbLedDevices) {
+        dprintf(fd, "- ");
+        d.dump(fd);
+        dprintf(fd, "\n");
+    }
+    dprintf(fd, "Notification LED devices:\n");
+    for (const auto& d : mNotificationLedDevices) {
         dprintf(fd, "- ");
         d.dump(fd);
         dprintf(fd, "\n");

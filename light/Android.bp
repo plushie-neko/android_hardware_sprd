@@ -4,9 +4,29 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
+soong_config_module_type {
+    name: "sprd_light_single_color",
+    module_type: "cc_defaults",
+    config_namespace: "sprd_light",
+    value_variables: ["single_color_led"],
+    properties: ["cppflags"],
+}
+
+sprd_light_single_color {
+    name: "sprd_light_defaults",
+    soong_config_variables: {
+        single_color_led: {
+            cppflags: ["-DSPRD_SINGLE_COLOR_LED=\"%s\""],
+        },
+    },
+}
+
 cc_binary {
     name: "android.hardware.light-service.sprd",
-    defaults: ["hidl_defaults"],
+    defaults: [
+        "hidl_defaults",
+        "sprd_light_defaults",
+    ],
     vendor: true,
     relative_install_path: "hw",
     init_rc: ["android.hardware.light-service.sprd.rc"],

@@ -42,6 +42,7 @@ class LedDevice : public IDumpable {
     uint32_t mMaxBrightness = 255;
     std::string mBreathNode;
     bool mSupportsTimed = false;
+    bool mSupportsPattern = false;
 };
 
 }  // namespace light
